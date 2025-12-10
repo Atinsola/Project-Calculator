@@ -1,0 +1,306 @@
+
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Unique‑Theme Calculator</title>
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+</head>
+<body class="bg-indigo-100 flex items-center justify-center min-h-screen">
+  <div id="calculator"
+       class="w-full max-w-sm bg-slate-800 rounded-xl shadow-2xl p-4 ">
+    <div class="mb-4 p-3 bg-slate-700 rounded-lg shadow-inner">
+      <div id="display-sub"
+           class="text-purple-300 text-sm text-right overflow-hidden whitespace-nowrap"></div>
+      <div id="display-main"
+           class="text-white text-5xl font-light text-right
+                  overflow-hidden whitespace-nowrap text-overflow-ellipsis"></div>
+    </div>
+
+    <div class="grid grid-cols-5 gap-2">
+      <button class="calc-btn-sc w-12 h-12 text-sm">Rad</button>
+      <button class="calc-btn-sc w-12 h-12 text-sm">sin</button>
+      <button class="calc-btn-sc w-12 h-12 text-sm">cos</button>
+      <button class="calc-btn-sc w-12 h-12 text-sm">tan</button>
+      <button class="calc-btn-op w-12 h-12 text-sm text-purple-400">^</button>
+
+      <button class="calc-btn-sc w-12 h-12 text-sm">ln</button>
+      <button class="calc-btn-sc w-12 h-12 text-sm">log</button>
+      <button class="calc-btn-op w-12 h-12 text-purple-400">(</button>
+      <button class="calc-btn-op w-12 h-12 text-purple-400">)</button>
+      <button class="calc-btn-op w-12 h-12 text-purple-400">%</button>
+
+      <button class="calc-btn-clear col-span-2 bg-rose-600 hover:bg-rose-700 ">AC</button>
+      <button class="calc-btn-op w-12 h-12 text-purple-400">√</button>
+      <button class="calc-btn-op w-12 h-12 text-purple-400">÷</button>
+      <button class="calc-btn-op w-12 h-12 text-purple-400">x²</button>
+      <button class="calc-btn-op text-purple-400">×</button>
+
+      <button class="calc-btn-num">9</button>
+      <button class="calc-btn-num">8</button>
+      <button class="calc-btn-num">7</button>
+      <button class="calc-btn-sc w-12 h-12 text-sm">π</button>
+      <button class="calc-btn-op text-purple-400">−</button>
+
+      <button class="calc-btn-num">6</button>
+      <button class="calc-btn-num">5</button>
+      <button class="calc-btn-num">4</button>
+      <button class="calc-btn-sc w-12 h-12 text-sm">!</button>
+      <button class="calc-btn-op text-purple-400">+</button>
+
+      <button class="calc-btn-num">3</button>
+      <button class="calc-btn-num">2</button>
+      <button class="calc-btn-num">1</button>
+      <button class="calc-btn-num">.</button>
+      <button class="calc-btn-sc w-12 h-12 text-sm">e</button>
+
+      <button class="calc-btn-num col-span-2">0</button>
+      <button id="equals-btn" class="calc-btn-eq col-span-2">=</button>
+    </div>
+  </div>
+
+  <script>
+    const baseBtnClasses = 'text-white rounded-lg font-semibold transition duration-150 ease-in-out shadow-md focus:outline-none';
+
+    // Scientific / function buttons
+    document.querySelectorAll('.calc-btn-sc').forEach(btn => {
+      btn.className = `${baseBtnClasses} bg-indigo-600 hover:bg-indigo-700 text-sm w-12 h-12`;
+    });
+    // Number buttons
+    document.querySelectorAll('.calc-btn-num').forEach(btn => {
+      btn.className = `${baseBtnClasses} bg-slate-700 hover:bg-slate-600 text-xl w-12 h-12`;
+    });
+    // Operator buttons
+    document.querySelectorAll('.calc-btn-op').forEach(btn => {
+      btn.className = `${baseBtnClasses} bg-indigo-500 hover:bg-indigo-600 text-xl w-12 h-12`;
+    });
+    // Clear button
+    document.querySelectorAll('.calc-btn-clear').forEach(btn => {
+      btn.className = `${baseBtnClasses} bg-rose-600 hover:bg-rose-700 text-xl h-12`;
+    });
+    // Equals button
+    document.querySelectorAll('.calc-btn-eq').forEach(btn => {
+      btn.className = `${baseBtnClasses} bg-purple-500 hover:bg-purple-400 text-gray-900 text-2xl h-12`;
+    });
+
+    const mainDisplay = document.getElementById('display-main');
+    const subDisplay  = document.getElementById('display-sub');
+    const buttons     = document.querySelectorAll('button');
+
+    let currentInput = '0';
+    let tokens       = [];
+    let lastWasOperator = false;
+    let isResult        = false;
+    let isDegreeMode    = true;
+
+
+    const MAX_LEN = 12;               
+    function trimDisplay(str) {
+      return str.length > MAX_LEN ? str.slice(0, MAX_LEN - 1) + '…' : str;
+    }
+
+    function toFixed6(val) {
+      return Number(Number(val).toFixed(6)).toString();
+    }
+
+    function updateDisplay() {
+      mainDisplay.textContent = trimDisplay(currentInput);
+      subDisplay.textContent  = tokens.join(' ');
+    }
+
+    function handleNumber(value) {
+      if (isResult && !lastWasOperator) {
+        currentInput = value === '.' ? '0.' : value;
+        tokens = [];
+        isResult = false;
+        lastWasOperator = false;
+        return;
+      }
+
+      if (lastWasOperator || currentInput === '0') {
+        currentInput = value === '.' ? '0.' : value;
+        lastWasOperator = false;
+      } else {
+        if (value === '.' && currentInput.includes('.')) return;
+        currentInput += value;
+      }
+    }
+
+    function handleOperator(op) {
+      const normOp = op.replace('−', '-');
+
+      if (normOp === '(') {
+        if (!lastWasOperator && currentInput !== '') {
+          tokens.push(Number(currentInput));
+          tokens.push('*');
+          currentInput = '';
+        }
+        tokens.push('(');
+        lastWasOperator = true;
+        isResult = false;
+        return;
+      }
+
+      if (normOp === ')') {
+        if (currentInput !== '') {
+          tokens.push(Number(currentInput));
+          currentInput = '';
+        }
+        tokens.push(')');
+        lastWasOperator = false;
+        isResult = false;
+        return;
+      }
+
+      if (normOp === '%') {
+        if (currentInput !== '') {
+          let n = parseFloat(currentInput);
+          currentInput = (n / 100).toString();
+          isResult = true;
+        }
+        return;
+      }
+
+      if (currentInput !== '') {
+        tokens.push(Number(currentInput));
+        currentInput = '';
+      }
+
+      const lastToken = tokens.length ? tokens[tokens.length - 1] : null;
+
+      const codeOp = normOp === '×' ? '*' :
+                     normOp === '÷' ? '/' :
+                     normOp === '^' ? '**' : normOp;
+
+      if (['+', '-', '*', '/', '**'].includes(String(lastToken))) {
+        tokens[tokens.length - 1] = codeOp;
+      } else {
+        tokens.push(codeOp);
+      }
+
+      lastWasOperator = true;
+      isResult = false;
+    }
+
+    function factorial(n) {
+      if (n < 0 || !Number.isInteger(n)) return NaN;
+      if (n === 0 || n === 1) return 1;
+      let r = 1;
+      for (let i = 2; i <= n; i++) r *= i;
+      return r;
+    }
+
+    function handleScientific(func) {
+      let num = currentInput === '' ? 0 : parseFloat(currentInput);
+      let result;
+
+      switch (func) {
+        case 'sin':
+        case 'cos':
+        case 'tan':
+          let rad = isDegreeMode ? num * Math.PI / 180 : num;
+          result = Math[func](rad);
+          break;
+        case 'log':
+          result = Math.log10(num);
+          break;
+        case 'ln':
+          result = Math.log(num);
+          break;
+        case '√':
+          result = Math.sqrt(num);
+          break;
+        case 'x²':
+          result = Math.pow(num, 2);
+          break;
+        case '!':
+          result = factorial(num);
+          break;
+        case 'π':
+          result = Math.PI;
+          break;
+        case 'e':
+          result = Math.E;
+          break;
+        default:
+          return;
+      }
+
+      currentInput = toFixed6(result);
+      isResult = true;
+      lastWasOperator = false;
+    }
+
+    function calculate() {
+      if (currentInput !== '') {
+        tokens.push(Number(currentInput));
+        currentInput = '';
+      }
+
+      if (tokens.length === 0) return;
+
+      const expr = tokens.map(t => typeof t === 'number' ? String(t) : t).join(' ');
+      let evalStr = expr.replace(/\s+/g, ' ')
+                        .replace(/\^/g, '**');
+
+      try {
+        const result = new Function('return ' + evalStr)();
+        currentInput = toFixed6(result);
+        tokens = [];
+        isResult = true;
+        lastWasOperator = false;
+      } catch (e) {
+        currentInput = 'Error';
+        tokens = [];
+        isResult = true;
+        lastWasOperator = false;
+      }
+    }
+
+    function toggleMode() {
+      isDegreeMode = !isDegreeMode;
+      const radBtn = document.querySelector('.calc-btn-sc:nth-child(1)');
+      if (radBtn) radBtn.textContent = isDegreeMode ? 'Deg' : 'Rad';
+    }
+
+    // ---------- event listeners ----------
+    buttons.forEach(button => {
+      button.addEventListener('click', () => {
+        const value = button.textContent;
+
+        if (value === 'AC') {
+          currentInput = '0';
+          tokens = [];
+          lastWasOperator = false;
+          isResult = false;
+        } else if (value === '=') {
+          calculate();
+        } else if (/\d|\./.test(value)) {
+          handleNumber(value);
+        } else if (['+', '−', '×', '÷', '%', '^', '(', ')'].includes(value)) {
+          handleOperator(value);
+        } else if (value === 'Rad' || value === 'Deg') {
+          toggleMode();
+        } else if (['sin', 'cos', 'tan', 'log', 'ln', '√', 'x²', '!', 'π', 'e'].includes(value)) {
+          handleScientific(value);
+        }
+
+        updateDisplay();
+      });
+    });
+
+    updateDisplay();
+  </script>
+
+  <style>
+    @media (max-width: 640px) {
+      #calculator button { width: auto; height: auto; }
+      #calculator .grid { grid-auto-flow: row; }
+    }
+  </style>
+</body>
+</html>
+
